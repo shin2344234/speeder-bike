@@ -363,13 +363,13 @@ namespace bm::gamefile
         g_redirect = hooks.redirect;
         g_readInstead = hooks.readInstead;
         g_patch = hooks.patch;
-        const uintptr_t read = farhook::Locate(kSig_ResourceRead, kRva_ResourceRead, kRva3732_ResourceRead);
+        const uintptr_t read = farhook::Locate(kSig_ResourceRead, kRva_ResourceRead, kRva3840_ResourceRead, kRva3732_ResourceRead);
         const uintptr_t make = mem::FindUnique(kSig_MakePath);
         uintptr_t empty = make ? mem::RipAt(make + kOff_MakePath_EmptyLea, 7) : 0;
         const uintptr_t release = empty ? mem::FindIf(kSig_ReleasePath, &SameEmpty, &empty) : 0;
         const uintptr_t idiom = mem::Find(kSig_AllocIdiom);
         const uintptr_t bufRelease = mem::FindUnique(kSig_BufferRelease);
-        const uintptr_t appLoad = farhook::Locate(kSig_AppearanceLoad, kRva_AppearanceLoad, kRva3732_AppearanceLoad);
+        const uintptr_t appLoad = farhook::Locate(kSig_AppearanceLoad, kRva_AppearanceLoad, kRva3840_AppearanceLoad, kRva3732_AppearanceLoad);
         if (idiom)
         {
             g_allocSet = reinterpret_cast<FnAlloc>(CallTarget(idiom + kOff_AllocIdiom_Set));
@@ -464,9 +464,9 @@ namespace bm::gamefile
             LOG_ERR("[files] the async load could not be hooked (%s), so the speeder keeps the Wyvern's charts.", why3);
             return true;
         }
-        const uintptr_t find = farhook::Locate(kSig_LoaderFindSource, kRva_LoaderFindSource, kRva3732_LoaderFindSource);
-        const uintptr_t exists = farhook::Locate(kSig_LoaderExists, kRva_LoaderExists, kRva3732_LoaderExists);
-        const uintptr_t indexOf = farhook::Locate(kSig_LoaderIndexOf, kRva_LoaderIndexOf, kRva3732_LoaderIndexOf);
+        const uintptr_t find = farhook::Locate(kSig_LoaderFindSource, kRva_LoaderFindSource, kRva3840_LoaderFindSource, kRva3732_LoaderFindSource);
+        const uintptr_t exists = farhook::Locate(kSig_LoaderExists, kRva_LoaderExists, kRva3840_LoaderExists, kRva3732_LoaderExists);
+        const uintptr_t indexOf = farhook::Locate(kSig_LoaderIndexOf, kRva_LoaderIndexOf, kRva3840_LoaderIndexOf, kRva3732_LoaderIndexOf);
         char why4[96] = "not found", why5[96] = "not found", why6[96] = "not found";
         const bool f = find && farhook::Chain("loader find", find, reinterpret_cast<void*>(&FindDetour),
                                                 reinterpret_cast<void**>(&g_findOriginal), why4, sizeof why4);

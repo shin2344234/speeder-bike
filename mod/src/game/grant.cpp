@@ -823,10 +823,10 @@ namespace bm::grant
     {
         g_give = give;
         if (!ReadRequestIds()) return false;
-        const uintptr_t send = farhook::Locate(kSig_SendRequest, kRva_SendRequest, kRva3732_SendRequest);
-        uintptr_t hire = farhook::Locate(kSig_ServerHire, kRva_ServerHire, kRva3732_ServerHire);
-        if (!hire) hire = farhook::Locate(kSig_ServerHire3840, kRva_ServerHire, kRva3732_ServerHire);
-        const uintptr_t move = farhook::Locate(kSig_ServerMoveHandler, kRva_ServerMoveHandler, kRva3732_ServerMoveHandler);
+        const uintptr_t send = farhook::Locate(kSig_SendRequest, kRva_SendRequest, kRva3840_SendRequest, kRva3732_SendRequest);
+        uintptr_t hire = farhook::Locate(kSig_ServerHire, kRva_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
+        if (!hire) hire = farhook::Locate(kSig_ServerHire3840, kRva_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
+        const uintptr_t move = farhook::Locate(kSig_ServerMoveHandler, kRva_ServerMoveHandler, kRva3840_ServerMoveHandler, kRva3732_ServerMoveHandler);
         // The lookup call is at +0xB0 up to 3732 and +0xB3 on 3840: the first
         // `mov rcx,[rcx+50h]; call` in a short window whose target is the
         // lookup, or is already hooked.
