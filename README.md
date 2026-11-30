@@ -9,9 +9,10 @@ mount, and it keeps Broomy's machinery: the rows the game reads, the riding
 charts made from the Wyvern's and the grant that gives a save the mount.
 Broomy and Speeder Bike can be installed together.
 
-Target: Crimson Desert exe 1.0.0.3840 (game 2.06.00, Steam build 26949954),
-the update of 26 November 2026. 1.0.15 is the first build for it. 1.0.14
-stays on Releases for 1.0.0.3732 and 1.0.13 for 1.0.0.3663. Players should read
+Target: Crimson Desert exe 1.0.0.3850 (game 2.06.01, Steam build 27031466),
+the hotfix of 30 November 2026, and exe 1.0.0.3840 (game 2.06.00). 1.0.16 is
+the first build for 3850. 1.0.14 stays on Releases for 1.0.0.3732 and 1.0.13
+for 1.0.0.3663. Players should read
 `mod/README.md`, which ships with the plugin and covers installing, settings
 and the known limits.
 
