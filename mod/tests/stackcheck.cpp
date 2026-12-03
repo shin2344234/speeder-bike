@@ -226,6 +226,9 @@ int main(int argc, char** argv)
                 Expect(SummonOwner(sh, sb, 88) == 2 && SummonOwner(sh, sb, 78) == 3,
                        "alone, Vehicle_Speeder's summon owner option is 2 and the horses' is still 3");
             }
+            else if (!strcmp(name, "mercenarygroupinfo"))
+                Expect(ListHas(sh, sb, 65, U32(7) + std::string("\x4E\x4F\x50\x52\x51\x41\x58", 7)),
+                       "alone, the Vehicle group lists the shipped six and the speeder's");
             else if (!strcmp(name, "vehicleinfo"))
                 Expect(ListHas(sh, sb, 20001, U32(1900002)), "alone, the speeder's vehicle row names its map row");
             else if (!strcmp(name, "uimaptextureinfo"))
