@@ -416,6 +416,21 @@ namespace bm::broomrows
             }
             std::string rec = *src;
             rec[old.size()] = static_cast<char>(kMercKey);
+            // _summonOwnerOption: the horses' 3 shows a mount in the saddle
+            // wedge of the character it belongs to only, so Damiane's wedge
+            // showed no Broomy until its list took 2 (Broomy, 4 October), and
+            // a speeder in the roster stayed out of her wheel (azurpc, 31
+            // October). Vehicle_Special, Vehicle_Dragon, both war machines and
+            // Vehicle_Ship all ship with 2. From the key, the record holds
+            // _mainDischargeableType at +13, _spawnPositionType at +24,
+            // _inventoryOwnerType at +25 and _summonOwnerOption at +26 on 3392
+            // to 3850 (Broomy's kMercenaryDefs); the last three must read 3, 2,
+            // 3 as the horses' do before the byte is changed.
+            constexpr size_t kSpawnPositionAt = 24, kInventoryOwnerAt = 25, kSummonOwnerAt = 26;
+            const size_t key = old.size();
+            const bool layout = rec.size() > key + kSummonOwnerAt && rec[key + kSpawnPositionAt] == 3 &&
+                                rec[key + kInventoryOwnerAt] == 2 && rec[key + kSummonOwnerAt] == 3;
+            if (layout) rec[key + kSummonOwnerAt] = 2;
             rec.replace(0, old.size(), NameBlock(kMercName));
             const int row = static_cast<int>(t.Rows());
             if (!t.Append(kMercKey, rec))
@@ -423,8 +438,17 @@ namespace bm::broomrows
                 why = "mercenaryinfo already has key 88";
                 return false;
             }
-            char line[96];
-            snprintf(line, sizeof line, "mercenaryinfo: %u %s at index %d, from Vehicle_Horse", kMercKey, kMercName, row);
+            char line[256];
+            if (layout)
+                snprintf(line, sizeof line,
+                         "mercenaryinfo: %u %s at index %d, from Vehicle_Horse with summon owner option 2, so every "
+                         "character's saddle wedge shows the speeder",
+                         kMercKey, kMercName, row);
+            else
+                snprintf(line, sizeof line,
+                         "mercenaryinfo: %u %s at index %d, from Vehicle_Horse, but its summon owner option was not "
+                         "where expected, so only Kliff's saddle wedge shows the speeder",
+                         kMercKey, kMercName, row);
             report = line;
             return true;
         }

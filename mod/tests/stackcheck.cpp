@@ -93,6 +93,21 @@ namespace
 
     std::string U32(uint32_t v) { return std::string(reinterpret_cast<const char*>(&v), 4); }
 
+    // A mercenaryinfo list's _summonOwnerOption: 26 bytes after the key,
+    // which follows the name block. -1 when the record is not there.
+    int SummonOwner(const std::string& h, const std::string& b, uint64_t key)
+    {
+        bm::tablefile::Table t;
+        std::string why;
+        if (!t.Parse(h, b, why)) return -1;
+        const std::string* rec = t.Record(key);
+        uint32_t n = 0;
+        if (!rec || rec->size() < 4) return -1;
+        memcpy(&n, rec->data(), 4);
+        const size_t at = 4ull + n + 26;
+        return at < rec->size() ? static_cast<uint8_t>((*rec)[at]) : -1;
+    }
+
     size_t Count(const std::string& hay, const std::string& needle)
     {
         size_t n = 0;
@@ -206,7 +221,11 @@ int main(int argc, char** argv)
                 Expect(bm::broomrows::ChartsClaimedBy().empty(), "alone, no shipped row names the speeder's chart groups");
             }
             else if (!strcmp(name, "mercenaryinfo"))
+            {
                 Expect(Has(sh, sb, 88), "alone, Vehicle_Speeder is there");
+                Expect(SummonOwner(sh, sb, 88) == 2 && SummonOwner(sh, sb, 78) == 3,
+                       "alone, Vehicle_Speeder's summon owner option is 2 and the horses' is still 3");
+            }
             else if (!strcmp(name, "vehicleinfo"))
                 Expect(ListHas(sh, sb, 20001, U32(1900002)), "alone, the speeder's vehicle row names its map row");
             else if (!strcmp(name, "uimaptextureinfo"))
@@ -262,6 +281,8 @@ int main(int argc, char** argv)
         {
             Expect(Has(th, tb, 87), "Vehicle_Broom is still there");
             Expect(Has(th, tb, 88), "Vehicle_Speeder is there");
+            Expect(SummonOwner(th, tb, 88) == 2 && SummonOwner(th, tb, 87) == 2 && SummonOwner(th, tb, 78) == 3,
+                   "the speeder's and Broomy's summon owner options are 2 and the horses' is still 3");
         }
         else if (!strcmp(name, "mercenarygroupinfo"))
             Expect(ListHas(th, tb, 65, U32(8) + std::string("\x4E\x4F\x50\x52\x51\x41\x57\x58", 8)),
