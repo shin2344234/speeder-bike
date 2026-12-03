@@ -1,4 +1,4 @@
-# Speeder Bike 1.0.16
+# Speeder Bike 1.0.17
 
 For Crimson Desert exe 1.0.0.3850 (game 2.06.01, the hotfix of 30 November
 2026) and exe 1.0.0.3840 (game 2.06.00), with or without the DLC. On 1.0.0.3732 use 1.0.14, and on 1.0.0.3663
@@ -6,6 +6,10 @@ use 1.0.13. Builds for the earlier exes, 1.0.0.3576,
 1.0.0.3527, 1.0.0.3479, 1.0.0.3462,
 1.0.0.3460, 1.0.0.3446, 1.0.0.3424, 1.0.0.3392 and 1.0.0.2976, do not run
 properly on it.
+
+1.0.17 lists the speeder in Damiane's and Oongka's saddle wedges, where only
+Kliff's had it. When Broomy hires the wild horse the speeder was about to
+take, the speeder moves on to another one. It is not tested in play.
 
 1.0.16 is the port to 3850. The hotfix moved the fixed addresses the plugin
 falls back on when Broomy's hooks hide its patterns, and the aim code it
