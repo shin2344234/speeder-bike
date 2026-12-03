@@ -194,6 +194,9 @@ namespace
         return true;
     }
 
+    bool PromoteSpare(LONG missed);
+    volatile LONG g_droppedLogged = 0;   // the last candidate whose drop was logged
+
     // Notes a wild horse the hire can take. Runs on the game's thread inside
     // its own lookup, so at most a few hundred a second are looked at.
     void Consider(uintptr_t out, uint32_t id)
@@ -214,8 +217,22 @@ namespace
         const LONG oldRow = g_candidateRow;   // the current candidate's, until Qualifies passes
         if (!Qualifies(out))
         {
-            InterlockedCompareExchange(&g_candidate, 0, lid);
             for (int i = 0; i < kSpares; ++i) InterlockedCompareExchange(&g_spare[i], 0, lid);
+            if (InterlockedCompareExchange(&g_candidate, 0, lid) != lid) return;
+            // The candidate stopped qualifying, most often because Broomy's
+            // hire just looked it up. Until now the speeder then waited for the
+            // server to look up another wild horse (2 s on 26 November, 4 s on
+            // 15 November) even when a spare was seen a moment ago, since only
+            // a failed hire moved to a spare.
+            const bool spare = PromoteSpare(lid);
+            if (InterlockedExchange(&g_droppedLogged, lid) == lid) return;   // one line per horse
+            if (spare)
+                LOG("[grant] horse %08X stopped being an unowned wild horse (another mod hired it, or it left), so the "
+                    "speeder's candidate is now horse %08X, seen a moment ago.",
+                    id, static_cast<uint32_t>(g_candidate));
+            else
+                LOG("[grant] horse %08X stopped being an unowned wild horse (another mod hired it, or it left), so the "
+                    "speeder waits for the next wild horse the server looks up.", id);
             return;
         }
         for (int i = 0; i < kSpares; ++i)
