@@ -82,6 +82,10 @@ namespace bm::broomrows
         // (D5673015), as the Horse, Bear and Wyvern rows' are of theirs.
         constexpr const char* kIbexMapMount = "MapIcon_ActorMount(VehicleAlpineIbex Hired)";
         constexpr const char* kMapMount = "MapIcon_ActorMount(VehicleSpeeder Hired)";
+        // 3999 folded MapIcon_ActorMount into MapIcon_Actor: the ibex row's template is the hash of
+        // "MapIcon_Actor(Vehicle Mount VehicleAlpineIbex Hired)" (6EFEC82D), and stringinfo holds that text.
+        constexpr const char* kIbexMapMountNewest = "MapIcon_Actor(Vehicle Mount VehicleAlpineIbex Hired)";
+        constexpr const char* kMapMountNewest = "MapIcon_Actor(Vehicle Mount VehicleSpeeder Hired)";
         constexpr const char* kMapName = "Actor_Vehicle_Speeder_Hired";
         constexpr const char* kMapComponent = "MapIcon_ActorVehicleSpeeder_Hired";
         constexpr const char* kIbexMapImage = "textureid(cd_Icon_map_AlpineIbex)";
@@ -116,9 +120,32 @@ namespace bm::broomrows
         // a text on 2976, is now a string key).
         // Exe 3840 put a u16 after _statChangeInfoWrapper, 95 bytes after the key and before both of these, so
         // _vehicleInfo and _mercenaryInfo sit 2 bytes later there (check_tables3840.py walks all 7,315 rows).
-        constexpr size_t kHirableAt = 10, kVehicleAt = 0xCF, kMercAt = 0xD7, kNewLayoutShift = 2;
-        size_t VehicleAt(const tablefile::Table& t) { return kVehicleAt + (t.NewLayout() ? kNewLayoutShift : 0); }
-        size_t MercAt(const tablefile::Table& t) { return kMercAt + (t.NewLayout() ? kNewLayoutShift : 0); }
+        // Exe 3999 put four more bytes after _statChangeInfoWrapper's u16 (the
+        // ibex row's item key moved from +0xB6 to +0xBA), so the two sit 6
+        // bytes later there. The shift is read from the ibex row, which
+        // holds 16993 and 81 at one place or the other.
+        constexpr size_t kHirableAt = 10, kVehicleAt = 0xCF, kMercAt = 0xD7, kNewLayoutShift = 2, kNewerLayoutShift = 6;
+        size_t LayoutShift(const tablefile::Table& t)
+        {
+            if (!t.NewLayout()) return 0;
+            const std::string* r = t.Record(kIbexKey);
+            if (!r || r->size() < 12) return kNewLayoutShift;
+            uint32_t n = 0;
+            memcpy(&n, r->data(), 4);
+            const size_t base = 8 + static_cast<size_t>(n);
+            for (const size_t shift : { kNewLayoutShift, kNewerLayoutShift })
+            {
+                uint16_t v = 0;
+                if (base + kMercAt + shift < r->size())
+                {
+                    memcpy(&v, r->data() + base + kVehicleAt + shift, 2);
+                    if (v == 16993 && static_cast<uint8_t>((*r)[base + kMercAt + shift]) == 81) return shift;
+                }
+            }
+            return kNewLayoutShift;
+        }
+        size_t VehicleAt(const tablefile::Table& t) { return kVehicleAt + LayoutShift(t); }
+        size_t MercAt(const tablefile::Table& t) { return kMercAt + LayoutShift(t); }
         constexpr uint32_t kNameSub = 0x30, kHireSub = 0x32;
 
         uint32_t Key(const char* text) { return bm::hash::Little(text); }
@@ -181,12 +208,13 @@ namespace bm::broomrows
             // The map row's _uiTemplateName is a stringinfo key, and the game draws nothing for a key whose string
             // it cannot find. 3840's row names the shared mount component with the speeder's property, so that
             // string has to be here too; before 3840 the row named the speeder's own component.
+            const char* mount = t.Record(Key(kIbexMapMountNewest)) ? kMapMountNewest : kMapMount;
             const char* texts[] = { ChartUpper(), ChartLower(), kGameplay, kAppearancePath, kSkeleton, kPortrait,
-                                    kMapComponent, kMapMount };
+                                    kMapComponent, mount };
             int added = 0;
             for (const char* text : texts)
             {
-                if (text == kMapMount && !t.NewLayout()) continue;
+                if (text == mount && !t.NewLayout()) continue;
                 const uint32_t key = Key(text);
                 const size_t len = strlen(text);
                 if (const std::string* rec = t.Record(key))
@@ -602,8 +630,11 @@ namespace bm::broomrows
             std::string rec = *src;
             Poke<uint32_t>(rec, old.size(), kBroomyKey);
             rec.replace(0, old.size(), NameBlock(kMapName));
-            if (!Splice(rec, Bytes<uint32_t>(Key(t.NewLayout() ? kIbexMapMount : kIbexMapComponent)),
-                        Bytes<uint32_t>(Key(t.NewLayout() ? kMapMount : kMapComponent)), "the ibex's map component", why))
+            const bool newest = Count(rec, Bytes<uint32_t>(Key(kIbexMapMountNewest))) == 1;
+            const char* ibexTemplate = !t.NewLayout() ? kIbexMapComponent : newest ? kIbexMapMountNewest : kIbexMapMount;
+            const char* ownTemplate = !t.NewLayout() ? kMapComponent : newest ? kMapMountNewest : kMapMount;
+            if (!Splice(rec, Bytes<uint32_t>(Key(ibexTemplate)), Bytes<uint32_t>(Key(ownTemplate)),
+                        "the ibex's map component", why))
                 return false;
             int strings = 0;
             for (uint32_t sub = 0x190; sub < 0x1A0; ++sub)

@@ -30,6 +30,7 @@
 #undef broomchart
 #include "game/broomchart.h"
 #include "game/broomrows.h"
+#include "game/chartmoves3999.h"
 #include "game/groundpatches.h"
 #include "game/hash.h"
 #include "game/tablefile.h"
@@ -132,8 +133,14 @@ namespace
         const size_t base = name.size() + 4;
         uint16_t vehicle = 0;
         // 3840 put a u16 after _statChangeInfoWrapper, ahead of both fields.
-        const size_t shift = t.NewLayout() ? 2 : 0;
+        // 3999 put four more bytes ahead of them: 6.
+        size_t shift = t.NewLayout() ? 2 : 0;
         memcpy(&vehicle, r.data() + base + 0xCF + shift, 2);
+        if (t.NewLayout() && vehicle != 20001)
+        {
+            shift = 6;
+            memcpy(&vehicle, r.data() + base + 0xCF + shift, 2);
+        }
         Expect(vehicle == 20001 && static_cast<uint8_t>(r[base + 0xD7 + shift]) == 88 && r[base + 10] == 1,
                "its vehicle row is 20001, its mercenary list 88, and it is hirable");
         const auto key = [](const char* s) { return U32(bm::hash::Little(s)); };
@@ -454,8 +461,13 @@ int main(int argc, char** argv)
         // groundpatches.h's first row: the body chart's entry, by its offset
         // on this build.
         const bm::broomchart::HoverPatch& entry = bm::broomchart::kGroundPatches[0];
+        // On a 3999 chart the row is at its new offset (chartmoves3999.h).
+        size_t entryAt = entry.at;
+        for (const bm::broomchart::ChartMove& m : bm::broomchart::kChartMoves3999)
+            if (m.chart == entry.chart && m.at == entry.at && m.wyvern == entry.wyvern && charts[0].size() == bm::broomchart::kChartSizes3999[0].size)
+                entryAt = m.newAt;
         uint32_t ends = 0;
-        if (ok && entry.chart == 0 && made[0].size() >= entry.at + 4) memcpy(&ends, made[0].data() + entry.at, 4);
+        if (ok && entry.chart == 0 && made[0].size() >= entryAt + 4) memcpy(&ends, made[0].data() + entryAt, 4);
         Expect(ends == 0x622E5BEC && entry.wyvern == 0xA9D16F76,
                "the body chart's entry ends in the ground idle, not the fly idle");
         Expect(ok && report.find("110 of 110 cameras the horse's") != std::string::npos,
