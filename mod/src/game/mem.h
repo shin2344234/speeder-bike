@@ -65,6 +65,10 @@ namespace bm::mem
     // Scan writable, non-executable sections for a qword pointing at an object
     // whose first qword is one of the vtables. Returns the global's address or 0.
     uintptr_t FindGlobalHoldingVtable(const uintptr_t* vtables, int n, long* candidates = nullptr);
+    // Every 8-aligned qword in the image's readable, non-executable pages that
+    // equals `value`. From 3999 the exe has no RTTI for the game's own classes,
+    // so a vtable is found by a function it holds.
+    int FindDataPointers(uintptr_t value, uintptr_t* out, int max);
     // Every global holding one of these vtables, not just the first.
     int FindGlobalsHoldingVtable(const uintptr_t* vtables, int n, uintptr_t* out, int maxOut);
 }

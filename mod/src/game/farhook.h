@@ -52,9 +52,10 @@ namespace bm::farhook
     // first and patches some of the same entries, so when the pattern finds
     // nothing and the entry at `rva` (exe 1.0.0.3850) is patched, that is
     // the function.
-    // `rvaOlder` and `rvaOldest` are the same entry on the builds before (3840
-    // and 3732), so that those still work.
-    uintptr_t Locate(const char* pattern, uintptr_t rva, uintptr_t rvaOlder = 0, uintptr_t rvaOldest = 0);
+    // `rvaOlder`, `rvaOldest` and `rvaMore` are the same entry on the builds
+    // before (3850, 3840 and 3732), so that those still work.
+    uintptr_t Locate(const char* pattern, uintptr_t rva, uintptr_t rvaOlder = 0, uintptr_t rvaOldest = 0,
+                     uintptr_t rvaMore = 0);
     // Install, InstallOverAbsJump or InstallOverJump, whichever the entry
     // needs: the detour runs first, then the other mod's, then the game's.
     bool Chain(const char* name, uintptr_t target, void* detour, void** original, char* why, unsigned whyLen);

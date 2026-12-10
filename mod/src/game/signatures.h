@@ -19,19 +19,23 @@
 
 namespace bm::sig
 {
-    // Where each hooked entry is on exe 1.0.0.3850, for farhook::Locate:
+    // Where each hooked entry is on exe 1.0.0.3999, for farhook::Locate:
     // Broomy.asi hooks the same entries first, and a pattern that starts at
     // an entry no longer matches once a hook is on it. 3663's and 3576's in
     // comments. On 3732 with the 3663 values, Broomy hid the patterns and
     // the stale addresses held no jump, so the speeder was not served.
-    inline constexpr uintptr_t kRva_LoaderFindSource = 0x1579290;     // 0x15793A0 on 3840, 0x14F06D0 on 3732, 0x14EEB50, 0x14AFC30
-    inline constexpr uintptr_t kRva_LoaderIndexOf = 0x157A830;         // 0x157A940 on 3840, 0x14F1C70 on 3732, 0x14F00F0, 0x14B11D0
-    inline constexpr uintptr_t kRva_LoaderExists = 0x157A8A0;          // 0x157A9B0 on 3840, 0x14F1CE0 on 3732, 0x14F0160, 0x14B1240
-    inline constexpr uintptr_t kRva_ResourceRead = 0x1579530;          // 0x1579640 on 3840, 0x14F0970 on 3732, 0x14EEDF0, 0x14AFED0
-    inline constexpr uintptr_t kRva_AppearanceLoad = 0x2790640;        // 0x2790750 on 3840, 0x26A0E30 on 3732, 0x269E6D0, 0x262FCC0
-    inline constexpr uintptr_t kRva_SendRequest = 0x3B52C0;            // the same on 3840, 0x3A9D70 on 3732, 0x3A9960, 0x3A6310
-    inline constexpr uintptr_t kRva_ServerHire = 0x3000B00;            // 0x3000BF0 on 3840, 0x2EBBF00 on 3732, 0x2EB77A0, 0x2E4F970
-    // Each also has its 3840 and 3732 addresses below, kept for those builds.
+    inline constexpr uintptr_t kRva_LoaderFindSource = 0x15A3B20;     // 0x1579290 on 3850, 0x15793A0 on 3840, 0x14F06D0 on 3732
+    inline constexpr uintptr_t kRva_LoaderIndexOf = 0x15A50C0;         // 0x157A830 on 3850, 0x157A940 on 3840, 0x14F1C70 on 3732
+    inline constexpr uintptr_t kRva_LoaderExists = 0x15A5130;          // 0x157A8A0 on 3850, 0x157A9B0 on 3840, 0x14F1CE0 on 3732
+    inline constexpr uintptr_t kRva_ResourceRead = 0x15A3DC0;          // 0x1579530 on 3850, 0x1579640 on 3840, 0x14F0970 on 3732
+    inline constexpr uintptr_t kRva_AppearanceLoad = 0x27B0B00;        // 0x2790640 on 3850, 0x2790750 on 3840, 0x26A0E30 on 3732
+    inline constexpr uintptr_t kRva_SendRequest = 0x3BB7A0;            // 0x3B52C0 on 3850 and 3840, 0x3A9D70 on 3732
+    inline constexpr uintptr_t kRva_ServerHire = 0x301D930;            // 0x3000B00 on 3850, 0x3000BF0 on 3840, 0x2EBBF00 on 3732
+    // Each also has its 3850, 3840 and 3732 addresses below, kept for those builds.
+    inline constexpr uintptr_t kRva3850_LoaderFindSource = 0x1579290, kRva3850_LoaderIndexOf = 0x157A830,
+                               kRva3850_LoaderExists = 0x157A8A0, kRva3850_ResourceRead = 0x1579530,
+                               kRva3850_AppearanceLoad = 0x2790640, kRva3850_SendRequest = 0x3B52C0,
+                               kRva3850_ServerHire = 0x3000B00, kRva3850_ServerMoveHandler = 0x2D901A0;
     inline constexpr uintptr_t kRva3840_LoaderFindSource = 0x15793A0, kRva3840_LoaderIndexOf = 0x157A940,
                                kRva3840_LoaderExists = 0x157A9B0, kRva3840_ResourceRead = 0x1579640,
                                kRva3840_AppearanceLoad = 0x2790750, kRva3840_SendRequest = 0x3B52C0,
@@ -40,7 +44,7 @@ namespace bm::sig
                                kRva3732_LoaderExists = 0x14F1CE0, kRva3732_ResourceRead = 0x14F0970,
                                kRva3732_AppearanceLoad = 0x26A0E30, kRva3732_SendRequest = 0x3A9D70,
                                kRva3732_ServerHire = 0x2EBBF00, kRva3732_ServerMoveHandler = 0x2C57D00;
-    inline constexpr uintptr_t kRva_ServerMoveHandler = 0x2D901A0;     // 0x2D90290 on 3840, 0x2C57D00 on 3732, 0x2C53270, 0x2BED7D0
+    inline constexpr uintptr_t kRva_ServerMoveHandler = 0x2DAE090;     // 0x2D901A0 on 3850, 0x2D90290 on 3840, 0x2C57D00 on 3732
 
     // ---- Files -------------------------------------------------------------
 
@@ -163,6 +167,11 @@ namespace bm::sig
     inline constexpr const char* kSig_ServerHire3840 =
         "48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 "
         "48 81 EC 40 01 00 00 45 0F B6 E9 49 8B F8 4C 8B F2";
+    // 3999: the same function with `movzx r12d,r9b` (45 0F B6 E1) where 3850
+    // had `movzx r13d,r9b`, 2,494 bytes, the lookup call at +0xAF.
+    inline constexpr const char* kSig_ServerHire3999 =
+        "48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 "
+        "48 81 EC 40 01 00 00 45 0F B6 E1 49 8B F8 4C 8B F2";
     inline constexpr const char* kSig_ServerHire =
         "48 89 5C 24 10 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 "
         "48 81 EC 40 01 00 00 45 0F B6 E9 49 8B F8 4C 8B FA 48 8B F1";

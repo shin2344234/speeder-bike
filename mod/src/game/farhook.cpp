@@ -351,11 +351,11 @@ namespace bm::farhook
         return target && (AbsJumpTarget(target) || (bm::mem::Read8(target, &op) && op == 0xE9));
     }
 
-    uintptr_t Locate(const char* pattern, uintptr_t rva, uintptr_t rvaOlder, uintptr_t rvaOldest)
+    uintptr_t Locate(const char* pattern, uintptr_t rva, uintptr_t rvaOlder, uintptr_t rvaOldest, uintptr_t rvaMore)
     {
         const uintptr_t hit = bm::mem::FindUnique(pattern);
         if (hit) return hit;
-        const uintptr_t tries[3] = { rva, rvaOlder, rvaOldest };
+        const uintptr_t tries[4] = { rva, rvaOlder, rvaOldest, rvaMore };
         for (const uintptr_t r : tries)
         {
             const uintptr_t at = bm::mem::Game().base + r;
