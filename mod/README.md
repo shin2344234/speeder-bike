@@ -1,11 +1,18 @@
-# Speeder Bike 1.0.17
+# Speeder Bike 1.0.18
 
-For Crimson Desert exe 1.0.0.3850 (game 2.06.01, the hotfix of 30 November
-2026) and exe 1.0.0.3840 (game 2.06.00), with or without the DLC. On 1.0.0.3732 use 1.0.14, and on 1.0.0.3663
+For Crimson Desert exe 1.0.0.3999 (game 2.07.00), exe 1.0.0.3850 (game 2.06.01,
+the hotfix of 30 November 2026) and exe 1.0.0.3840 (game 2.06.00), with or without the DLC. On 1.0.0.3732 use 1.0.14, and on 1.0.0.3663
 use 1.0.13. Builds for the earlier exes, 1.0.0.3576,
 1.0.0.3527, 1.0.0.3479, 1.0.0.3462,
 1.0.0.3460, 1.0.0.3446, 1.0.0.3424, 1.0.0.3392 and 1.0.0.2976, do not run
 properly on it.
+
+1.0.18 is the port to 3999. That update took the class names out of the exe,
+so the plugin finds the resource loader, the request messages and the roster
+another way. It reads the new characterinfo layout and map icon name, and the
+Wyvern chart rows it patches sit where 3999 put them. The 3850 and 3840
+addresses and rows stay in. I called the speeder and rode it on 3999 before
+this went out.
 
 1.0.17 lists the speeder in Damiane's and Oongka's saddle wedges, where only
 Kliff's had it. When Broomy hires the wild horse the speeder was about to
@@ -91,7 +98,7 @@ with a label and range for each.
 
 Both plugins can be installed together, and each mount gets its own entry
 in the saddle wedge. On 3840 and 3850 Broomy needs to be 1.0.15 or
-later. 1.0.15 runs on 3850 unchanged. Kliff keeps his speeder pose on the speeder and his
+later, and on 3999 it needs 1.0.17. 1.0.15 runs on 3850 unchanged. Kliff keeps his speeder pose on the speeder and his
 broom pose on Broomy. With both installed, the engine and the speeder's poses
 follow the mount he is on from the moment he starts getting on, so the
 engine stays quiet on Broomy even when he goes straight from one to the
