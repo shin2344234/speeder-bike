@@ -1,6 +1,7 @@
 #include "game/broomchart.h"
 #include "game/boostpatches.h"
 #include "game/camerapatches.h"
+#include "game/chartmoves3999.h"
 #include "game/crossfadepatches.h"
 #include "game/rightmountpatches.h"
 #include "game/takeoffpatches.h"
@@ -189,6 +190,27 @@ namespace bm::broomchart
         }
         template <typename T> void Poke(std::string& s, size_t at, T v) { memcpy(&s[at], &v, sizeof v); }
 
+        // Where a patch row's word is in chart `c`, and what it holds there.
+        // The row's own offset and word on every build up to 3850. On a 3999
+        // chart (exactly its size, which 3850's is not) a row listed in
+        // chartmoves3999.h is at its new offset, holding its new word.
+        template <typename P> bool Resolve(const std::string& c, const P& p, size_t& at, uint32_t& want)
+        {
+            at = p.at;
+            want = p.wyvern;
+            for (const ChartSize3999& s : kChartSizes3999)
+                if (s.chart == p.chart && c.size() == s.size)
+                    for (const ChartMove& m : kChartMoves3999)
+                        if (m.chart == p.chart && m.at == p.at && m.wyvern == p.wyvern && m.newAt + 4 <= c.size() &&
+                            Peek<uint32_t>(c, m.newAt) == m.newWyvern)
+                        {
+                            at = m.newAt;
+                            want = m.newWyvern;
+                            return true;
+                        }
+            return at + 4 <= c.size() && Peek<uint32_t>(c, at) == want;
+        }
+
         // A leaf "<tag><3 digits>_...": the number, or -1.
         int TagNumber(const std::string& leaf, const char* tag)
         {
@@ -294,8 +316,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kQuietPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++quiet;
         }
         // The ini's speeds (speedpatches.h): each Wyvern speed times the
@@ -306,13 +330,15 @@ namespace bm::broomchart
         for (const SpeedPatch& p : kSpeedPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
             float v;
-            memcpy(&v, &p.wyvern, 4);
+            memcpy(&v, &was, 4);
             v *= scale[p.kind];
             uint32_t u;
             memcpy(&u, &v, 4);
-            Poke<uint32_t>(c, p.at, u);
+            Poke<uint32_t>(c, at, u);
             ++speed;
         }
         // The run key boosts in the air in Camera flight control too
@@ -321,8 +347,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kBoostPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++boost;
         }
         // No rolls and no glides (flourishpatches.h).
@@ -330,8 +358,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kFlourishPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++flourish;
         }
         // No footfalls: the Wyvern's camera shakes, rumble, blur and effects
@@ -340,8 +370,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kEffectPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++effect;
         }
         // The RideOn chart's flight states play Broomy's blend as the lower
@@ -350,8 +382,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kRideOnBlendPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++rideOnBlend;
         }
         // Mounting finishes by itself, without X (mountpatches.h).
@@ -359,8 +393,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kMountPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++mount;
         }
         // The aim IK aims from B_Body_00, not the Wyvern's head (ikpatches.h).
@@ -368,8 +404,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kIkPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++ik;
         }
         // Letting go of the stick eases into the hover (crossfadepatches.h).
@@ -377,8 +415,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kCrossfadePatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++crossfade;
         }
         // Kliff mounts from the right as well (rightmountpatches.h).
@@ -386,8 +426,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kRightMountPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++right;
         }
         // The speeder never leaves the ground: no branch goes to a state in
@@ -397,9 +439,12 @@ namespace bm::broomchart
         for (const HoverPatch& p : kGroundPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size()) continue;
-            if (Peek<uint32_t>(c, p.at) == p.wyvern) Poke<uint32_t>(c, p.at, p.broomy);
-            grounded += Peek<uint32_t>(c, p.at) == p.broomy;
+            size_t at;
+            uint32_t was;
+            Resolve(c, p, at, was);
+            if (at + 4 > c.size()) continue;
+            if (Peek<uint32_t>(c, at) == was) Poke<uint32_t>(c, at, p.broomy);
+            grounded += Peek<uint32_t>(c, at) == p.broomy;
         }
         // The takeoff is not airborne, so the aim IK waits for flight
         // (takeoffpatches.h).
@@ -407,8 +452,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kTakeoffPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++takeoff;
         }
         // The horse's camera, not the dragon's 20 to 35 m back
@@ -417,8 +464,10 @@ namespace bm::broomchart
         for (const HoverPatch& p : kCameraPatches)
         {
             std::string& c = out[p.chart];
-            if (p.at + 4 > c.size() || Peek<uint32_t>(c, p.at) != p.wyvern) continue;
-            Poke<uint32_t>(c, p.at, p.broomy);
+            size_t at;
+            uint32_t was;
+            if (!Resolve(c, p, at, was)) continue;
+            Poke<uint32_t>(c, at, p.broomy);
             ++camera;
         }
         char line[960];
