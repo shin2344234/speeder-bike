@@ -21,6 +21,13 @@ namespace
     constexpr const char* kSig_MoveUpdateCall =
         "4D 8D ?? ?? ?? 00 00 4C 8D 45 B0 48 8B CF E8 ?? ?? ?? ?? C5 7A 10 55 C4";
     constexpr unsigned kCallOffset = 14;
+    // 3999 (+0xC6B09C, the update +0xC6A750): the `lea r9,[r14+114h]` that opened
+    // the pattern is gone and the record is at [rbp-40h]. The call is 7 bytes in.
+    // Found by the Broomy port.
+    constexpr const char* kSig_MoveUpdateCall3999 =
+        "4C 8D 45 ?? 48 8B CF E8 ?? ?? ?? ?? C5 7A 10 55 ?? C5 7A 10 ?? ?? ?? ?? ?? C5 FA 6F ?? ?? ?? ?? ?? 45 84 E4 "
+        "0F 84";
+    constexpr unsigned kCallOffset3999 = 7;
     constexpr uintptr_t kRva3732_MoveUpdate = 0xBFF150;
     constexpr uintptr_t kRva_MoveUpdate = 0xC4A980;   // 0xBFF150 on 3732, 0xBFE700 on 3663, 0xBC6E90 on 3576, 0xBC6A70 on 3527, 0xBC59F0 on 3479, 0xBC5A20 on 3462, 0xBC4A90 on 3446, 0xBC49D0 on 3424, 0xBC41D0 on 3392
 
@@ -224,7 +231,14 @@ namespace bm::analogspeed
         if (!g_getState && g_slowest < 1.0f)
             LOG_ERR("[speed] XInput is missing, so the speeder runs at full speed whatever the stick does.");
         size_t hits = 0;
-        const uintptr_t at = mem::FindUnique(kSig_MoveUpdateCall, &hits);
+        uintptr_t at = mem::FindUnique(kSig_MoveUpdateCall, &hits);
+        unsigned callOffset = kCallOffset;
+        if (!at)
+        {
+            size_t hits3999 = 0;
+            at = mem::FindUnique(kSig_MoveUpdateCall3999, &hits3999);
+            if (at) callOffset = kCallOffset3999;
+        }
         if (!at)
         {
             LOG_ERR("[speed] the movement update's call was found %zu times, so the speeder runs at full speed whatever "
@@ -232,7 +246,7 @@ namespace bm::analogspeed
             return false;
         }
         char why[128] = {};
-        if (!farhook::InstallOverJump("movement update call", at + kCallOffset, reinterpret_cast<void*>(&Detour),
+        if (!farhook::InstallOverJump("movement update call", at + callOffset, reinterpret_cast<void*>(&Detour),
                                       reinterpret_cast<void**>(&g_original), why, sizeof why))
         {
             LOG_ERR("[speed] could not hook the movement update's call: %s", why);
@@ -258,9 +272,15 @@ namespace bm::analogspeed
     // anything.
     bool CallTaken()
     {
-        const uintptr_t at = mem::FindUnique(kSig_MoveUpdateCall);
+        uintptr_t at = mem::FindUnique(kSig_MoveUpdateCall);
+        unsigned callOffset = kCallOffset;
+        if (!at)
+        {
+            at = mem::FindUnique(kSig_MoveUpdateCall3999);
+            callOffset = kCallOffset3999;
+        }
         if (!at) return false;
-        const uintptr_t to = mem::RipAt(at + kCallOffset, 5);
+        const uintptr_t to = mem::RipAt(at + callOffset, 5);
         return to != mem::Game().base + kRva_MoveUpdate && to != mem::Game().base + kRva3732_MoveUpdate &&
                farhook::AbsJumpTarget(to) != 0;
     }

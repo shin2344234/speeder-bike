@@ -221,6 +221,38 @@ namespace bm::sig
     inline constexpr unsigned kOff_ClanEnt_Row  = 0x24;
     inline constexpr unsigned kOff_ClanEnt_Actor = 0x50;
 
+    // 3999 stripped the game's RTTI, so the vtables above are found by a
+    // function each one holds (mem::FindDataPointers) when the name search
+    // finds nothing. The server roster's vtable has the functions below at
+    // slots 4 and 5 (the same bodies on 3850, +0x2FDA7A0 and +0x2FDA800), and
+    // the vtable starts four slots before the first. Found by the Broomy port.
+    inline constexpr const char* kSig_ClanSlot4 =
+        "40 53 48 83 EC 20 48 8B D9 66 C7 41 11 00 00 48 83 C1 18 E8 ?? ?? ?? ?? 33 C0 C6 83 D4 00 00 00 00 89 83 90 "
+        "00 00 00 89 83 A0 00 00 00 48 89 83 D8 00 00 00 89 83 F0 00 00 00 89 83 C0 00 00 00";
+    inline constexpr const char* kSig_ClanSlot5 =
+        "45 33 D2 44 89 91 C0 00 00 00 44 89 91 28 01 00 00 48 C7 81 38 01 00 00 FF FF FF FF 48 C7 81 40 01 00 00 FF "
+        "FF FF FF 44 89 91 50 01 00 00 45 8B CA";
+    inline constexpr unsigned kClan_Slot5 = 5;
+    // The three request messages on 3999. Each class's vtable is three
+    // qwords, (a, b, function), and the function is unique by its body: the
+    // wedge choice and the mount call are deserialisers (+0x2E5DF40 and
+    // +0x2E84950), the loading complete message a jump thunk (+0x2E0BB40).
+    // The registration stub loads the vtable start, two slots before the
+    // function. Ids on 3999 were 0x0AC0, 0x0871 and 0x0BA8.
+    inline constexpr const char* kSig_ReqFn_LoadingComplete =
+        "E9 ?? ?? ?? ?? 22 04 C4 2E 0F 88 86 22 A4 02 57 E9 ?? ?? ?? ?? 65 30 E9 E7 19 B9 00 9C B7 CB";
+    inline constexpr const char* kSig_ReqFn_WedgeChoice =
+        "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FE FF FF 48 81 EC E0 02 00 00 4D 8B F0 48 8B "
+        "DA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03";
+    inline constexpr const char* kSig_ReqFn_MountCall =
+        "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC E0 00 00 00 4D 8B F0 48 8B FA 48 8B "
+        "F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 41 80 78 38 00 75 0E B8 "
+        "C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 33 DB 38 5E 21 74 07 89 1A E9 ?? ?? ?? ?? 4C 8D 25 ?? ?? ?? ?? 4C 89 "
+        "65 EF C6 45 F7 00 48 89 5D FF 48 89 5D 07 4C 8D 2D ?? ?? ?? ?? 4C 89 6D EF 49 8D 47 05 48 89 45 0F 89 4D 17 "
+        "89 5D 1B 48 8B 45 EF 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 41 B8 08 00 00 00 48 8D 55 77 48 8D 4D EF 4C 3B C8 75 "
+        "07 E8 ?? ?? ?? ?? EB 03 41 FF D1 84 C0 74 79 48 8B 45 77 48 89 45 77";
+    inline constexpr unsigned kReqFn_VtableBack = 0x10;
+
     // The server's handler of the client's movement request (0x0B24, 0x0B0C
     // on 2976; TrocTrRotateActorReq, slot 2 of its live vtable): (this, u32*
     // error, message), the sender actor at message+0. Found at +0x2BE06E0.
@@ -256,13 +288,13 @@ namespace bm::sig
     // `lea rcx,[rbp-50h]` on 3663, one byte nearer than 3576's +0x7A.
     // 3840 has it at +0x7A and the groggy test at +0xFC again, as 3576 did;
     // the first pair where both match is used.
-    inline constexpr unsigned kOff_CallCheck_ReleaseSigs[2] = { 0x79, 0x7A };
+    inline constexpr unsigned kOff_CallCheck_ReleaseSigs[3] = { 0x79, 0x7A, 0x7A };
     inline constexpr const char* kSig_CallCheckRelease = "48 8D 4D ?? E8";
     // `mov rcx,rbx; call +0x18C57E0`, the groggy test, which the game runs
     // under its own reader lock on [[status+8]+8]. The hook goes on the E8, 3
     // bytes after the start of the pattern (+0x8DE937; +0x90E124 on 3663,
     // whose pattern is at +0xF7 where 3576's was at +0xFC).
-    inline constexpr unsigned kOff_CallCheck_GroggySigs[2] = { 0xF7, 0xFC };
+    inline constexpr unsigned kOff_CallCheck_GroggySigs[3] = { 0xF7, 0xFC, 0x10E };
     inline constexpr const char* kSig_CallCheckGroggy = "48 8B CB E8";
     inline constexpr unsigned kOff_MountComp_Actor = 0x08;
     inline constexpr unsigned kOff_Status_DeadA = 0x292;

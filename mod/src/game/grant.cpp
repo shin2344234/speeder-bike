@@ -450,14 +450,47 @@ namespace
         return false;
     }
 
+    // From 3999 the game's classes have no RTTI, so a vtable is found by a
+    // function it holds: the function by its bytes, the vtable by the one
+    // data qword that points at the function, `back` bytes after its start.
+    bool VtableByFunction(const char* sig, unsigned back, uintptr_t* out)
+    {
+        const uintptr_t fn = bm::mem::FindUnique(sig);
+        uintptr_t refs[2] = {};
+        if (!fn || bm::mem::FindDataPointers(fn, refs, 2) != 1 || refs[0] < back) return false;
+        *out = refs[0] - back;
+        return true;
+    }
+
+    // The server roster's vtable: by name where the exe has the names, else
+    // by the functions at its slots 4 and 5.
+    bool ClanVtable(uintptr_t* out)
+    {
+        uintptr_t vt[2] = {};
+        if (bm::mem::FindVtablesByName(kRtti_ServerClan, vt, 2) == 1)
+        {
+            *out = vt[0];
+            return true;
+        }
+        const uintptr_t slot4 = bm::mem::FindUnique(kSig_ClanSlot4);
+        uintptr_t start = 0, p4 = 0;
+        if (!slot4 || !VtableByFunction(kSig_ClanSlot5, kClan_Slot5 * 8, &start) ||
+            !bm::mem::ReadPtr(start + (kClan_Slot5 - 1) * 8, &p4) || p4 != slot4)
+            return false;
+        *out = start;
+        return true;
+    }
+
     bool ReadRequestIds()
     {
         const char* names[3] = { kRtti_ReqLoadingComplete, kRtti_ReqWedgeChoice, kRtti_ReqMountCall };
+        const char* sigs[3] = { kSig_ReqFn_LoadingComplete, kSig_ReqFn_WedgeChoice, kSig_ReqFn_MountCall };
         ReqScan scan = {};
         for (int i = 0; i < 3; ++i)
         {
             uintptr_t vt[2] = {};
-            if (bm::mem::FindVtablesByName(names[i], vt, 2) != 1)
+            if (bm::mem::FindVtablesByName(names[i], vt, 2) != 1 &&
+                !(vt[0] = 0, VtableByFunction(sigs[i], kReqFn_VtableBack, &vt[0])))
             {
                 LOG_ERR("[grant] the message %s was not found, so the speeder is not given this session.", names[i] + 4);
                 return false;
@@ -592,7 +625,7 @@ namespace
         // roster while this one runs, which takes a second or two.
         Seen best = {};
         uintptr_t vt[2] = {};
-        if (bm::mem::FindVtablesByName(kRtti_ServerClan, vt, 2) != 1)
+        if (!ClanVtable(&vt[0]))
         {
             g_seenCount = 0;
             PublishSeen(0);
@@ -782,7 +815,7 @@ namespace
         size_t hits = 0;
         const uintptr_t at = bm::mem::FindUnique(kSig_CallCheck, &hits);
         int pair = -1;
-        for (int i = 0; at && i < 2 && pair < 0; ++i)
+        for (int i = 0; at && i < 3 && pair < 0; ++i)
             if (bm::mem::MatchAt(at + kOff_CallCheck_ReleaseSigs[i], kSig_CallCheckRelease) &&
                 bm::mem::MatchAt(at + kOff_CallCheck_GroggySigs[i], kSig_CallCheckGroggy))
                 pair = i;
@@ -893,7 +926,7 @@ namespace bm::grant
         {
             g_watchAt = now0;
             uintptr_t vt[2] = {};
-            if (mem::FindVtablesByName(kRtti_ServerClan, vt, 2) == 1 && RostersChanged(vt[0]))
+            if (ClanVtable(&vt[0]) && RostersChanged(vt[0]))
             {
                 g_seenCount = 0;
                 PublishSeen(0);
