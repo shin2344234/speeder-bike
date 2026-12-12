@@ -462,6 +462,43 @@ namespace
         return true;
     }
 
+    struct ThunkScan
+    {
+        uintptr_t body;
+        uintptr_t vt;
+        int       seen;
+    };
+
+    // A registered message whose function is a jump to just before `body`.
+    bool ThunkVisit(uintptr_t hit, void* ctx)
+    {
+        auto* s = static_cast<ThunkScan*>(ctx);
+        const uintptr_t vt = bm::mem::RipAt(hit, 7);
+        uintptr_t fn = 0;
+        uint8_t op = 0;
+        if (vt == s->vt || !bm::mem::ReadPtr(vt + kReqFn_VtableBack, &fn) || !bm::mem::Read8(fn, &op) || op != 0xE9)
+            return false;
+        const uintptr_t to = bm::mem::RipAt(fn, 5);
+        if (to < s->body && s->body - to < kReqBody_MaxIn)
+        {
+            s->vt = vt;
+            ++s->seen;
+        }
+        return false;
+    }
+
+    // The loading complete message's vtable on an exe without names.
+    bool LoadingCompleteVtable(uintptr_t* out)
+    {
+        ThunkScan scan = {};
+        scan.body = bm::mem::FindUnique(kSig_ReqBody_LoadingComplete);
+        if (!scan.body) return false;
+        bm::mem::FindIf(kSig_ReqRegister, &ThunkVisit, &scan);
+        if (scan.seen != 1) return false;
+        *out = scan.vt;
+        return true;
+    }
+
     // The server roster's vtable: by name where the exe has the names, else
     // by the functions at its slots 4 and 5.
     bool ClanVtable(uintptr_t* out)
@@ -484,13 +521,14 @@ namespace
     bool ReadRequestIds()
     {
         const char* names[3] = { kRtti_ReqLoadingComplete, kRtti_ReqWedgeChoice, kRtti_ReqMountCall };
-        const char* sigs[3] = { kSig_ReqFn_LoadingComplete, kSig_ReqFn_WedgeChoice, kSig_ReqFn_MountCall };
+        const char* sigs[3] = { nullptr, kSig_ReqFn_WedgeChoice, kSig_ReqFn_MountCall };
         ReqScan scan = {};
         for (int i = 0; i < 3; ++i)
         {
             uintptr_t vt[2] = {};
             if (bm::mem::FindVtablesByName(names[i], vt, 2) != 1 &&
-                !(vt[0] = 0, VtableByFunction(sigs[i], kReqFn_VtableBack, &vt[0])))
+                !(vt[0] = 0, sigs[i] ? VtableByFunction(sigs[i], kReqFn_VtableBack, &vt[0])
+                                     : LoadingCompleteVtable(&vt[0])))
             {
                 LOG_ERR("[grant] the message %s was not found, so the speeder is not given this session.", names[i] + 4);
                 return false;
@@ -873,11 +911,11 @@ namespace bm::grant
     {
         g_give = give;
         if (!ReadRequestIds()) return false;
-        const uintptr_t send = farhook::Locate(kSig_SendRequest, kRva_SendRequest, kRva3850_SendRequest, kRva3840_SendRequest, kRva3732_SendRequest);
-        uintptr_t hire = farhook::Locate(kSig_ServerHire, kRva_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
-        if (!hire) hire = farhook::Locate(kSig_ServerHire3840, kRva_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
-        if (!hire) hire = farhook::Locate(kSig_ServerHire3999, kRva_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
-        const uintptr_t move = farhook::Locate(kSig_ServerMoveHandler, kRva_ServerMoveHandler, kRva3850_ServerMoveHandler, kRva3840_ServerMoveHandler, kRva3732_ServerMoveHandler);
+        const uintptr_t send = farhook::Locate(kSig_SendRequest, kRva_SendRequest, kRva3999_SendRequest, kRva3850_SendRequest, kRva3840_SendRequest, kRva3732_SendRequest);
+        uintptr_t hire = farhook::Locate(kSig_ServerHire, kRva_ServerHire, kRva3999_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
+        if (!hire) hire = farhook::Locate(kSig_ServerHire3840, kRva_ServerHire, kRva3999_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
+        if (!hire) hire = farhook::Locate(kSig_ServerHire3999, kRva_ServerHire, kRva3999_ServerHire, kRva3850_ServerHire, kRva3840_ServerHire, kRva3732_ServerHire);
+        const uintptr_t move = farhook::Locate(kSig_ServerMoveHandler, kRva_ServerMoveHandler, kRva3999_ServerMoveHandler, kRva3850_ServerMoveHandler, kRva3840_ServerMoveHandler, kRva3732_ServerMoveHandler);
         // The lookup call is at +0xB0 up to 3732 and +0xB3 on 3840: the first
         // `mov rcx,[rcx+50h]; call` in a short window whose target is the
         // lookup, or is already hooked.
