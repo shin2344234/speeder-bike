@@ -14,6 +14,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # static CRT, no redist needed
 
+# The Crimson Mod Menu integration code is compiled with the mod; runtime detection of CrimsonModMenu.asi determines whether the integration activates.
+# When the host is not detected, Initialize performs no action.
+set(CMM_SDK_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/include/cmm" CACHE PATH "Crimson Mod Menu SDK include directory")
+
 include(FetchContent)
 set(FETCHCONTENT_QUIET FALSE)
 
@@ -67,6 +71,7 @@ add_library(SpeederBike SHARED
     src/game/chartwalk.cpp
     src/game/aimrate.cpp
     src/game/speedersound.cpp
+    src/integrations/cmm/cmm_integration.cpp
     src/resources.rc
     src/speeder.rc
 )
@@ -80,6 +85,9 @@ file(GLOB_RECURSE BM_SPEEDER_ASSETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DI
 set_source_files_properties(src/speeder.rc PROPERTIES OBJECT_DEPENDS "${BM_SPEEDER_ASSETS}")
 
 target_include_directories(SpeederBike PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated" ${minhook_SOURCE_DIR}/src/hde)
+
+# The Crimson Mod Menu SDK include directory.
+target_include_directories(SpeederBike PRIVATE "${CMM_SDK_INCLUDE}")
 target_link_libraries(SpeederBike PRIVATE minhook version)
 target_compile_definitions(SpeederBike PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_compile_options(SpeederBike PRIVATE /utf-8 /W3)

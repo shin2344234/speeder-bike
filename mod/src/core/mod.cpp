@@ -22,6 +22,7 @@
 #include "game/riderfix.h"
 #include "game/speederfiles.h"
 #include "game/speedersound.h"
+#include "integrations/cmm/cmm_integration.h"
 #include "ini_default.h"
 #include "version.h"
 
@@ -236,11 +237,14 @@ namespace bm::Mod
             return;
         }
         Log::Claim(BM_FILEBASE);
+        // Optional Crimson Mod Menu hookup; standalone and a no-op when it is not installed.
+        cmm::Initialize();
         g_thread = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     }
 
     void Shutdown(bool processExiting)
     {
+        cmm::Shutdown(processExiting);
         g_stop.store(true);
         if (processExiting)
         {
